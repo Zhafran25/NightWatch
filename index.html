@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nightwatch: 8-BIT HORROR</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        
+        :root {
+            --pixel-green: #00ff41;
+            --pixel-red: #ff0044;
+            --pixel-bg: #000000;
+            --pixel-gray: #555555;
+        }
+
+        body {
+            background-color: var(--pixel-bg);
+            color: white;
+            font-family: 'Press Start 2P', cursive;
+            image-rendering: pixelated;
+            overflow: hidden;
+            margin: 0;
+            user-select: none;
+        }
+
+        /* Efek Grid CRT 8-Bit */
+        .crt-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.4) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.05), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.05));
+            background-size: 100% 4px, 4px 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* Gaya Retro Kantor */
+        .office-view {
+            height: 100vh;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            background: #111;
+            padding: 0 5%;
+            border: 8px solid var(--pixel-gray);
+        }
+
+        .pixel-border {
+            border: 4px solid white;
+            box-shadow: 4px 4px 0px var(--pixel-gray);
+        }
+
+        /* Pintu 8-Bit */
+        .door-container {
+            width: 15%;
+            height: 70%;
+            background: #222;
+            border: 6px solid #444;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .door-panel {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #333;
+            border-bottom: 8px solid #000;
+            transition: transform 0.4s steps(4); 
+            z-index: 20;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .door-panel::before {
+            content: "|||";
+            color: #111;
+            font-size: 20px;
+        }
+
+        .door-panel.closed { transform: translateY(0); }
+        .door-panel.open { transform: translateY(-100%); }
+
+        /* Kontrol Retro */
+        .control-box {
+            background: #222;
+            padding: 10px;
+            border: 4px solid var(--pixel-gray);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 30;
+        }
+
+        .btn-pixel {
+            padding: 8px;
+            font-size: 8px;
+            text-transform: uppercase;
+            border: 4px solid #444;
+            background: #111;
+            color: #888;
+            cursor: pointer;
+        }
+        .btn-pixel:active { transform: translate(2px, 2px); }
+        .btn-pixel.active-door { border-color: var(--pixel-green); color: var(--pixel-green); }
+        .btn-pixel.active-light { border-color: #00ffff; color: #00ffff; }
+
+        /* HUD Retro */
+        .hud {
+            position: absolute;
+            padding: 20px;
+            z-index: 90;
+            font-size: 10px;
+            line-height: 2;
+        }
+        .hud-left { top: 0; left: 0; }
+        .hud-right { top: 0; right: 0; text-align: right; }
+
+        .power-segment {
+            display: inline-block;
+            width: 15px; height: 15px;
+            background: var(--pixel-green);
+            margin-right: 2px;
+            border: 2px solid #000;
+        }
+
+        /* Monitor Retro */
+        .monitor-btn {
+            position: absolute;
+            bottom: 20px; left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 20px;
+            background: #000;
+            border: 4px solid var(--pixel-green);
+            color: var(--pixel-green);
+            font-size: 10px;
+            cursor: pointer;
+            z-index: 80;
+        }
+
+        .camera-ui {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 150;
+            display: none;
+            flex-direction: column;
+            padding: 10px;
+            border: 10px solid #222;
+        }
+
+        .cam-screen {
+            flex-grow: 1;
+            background: #050505;
+            position: relative;
+            border: 4px solid #444;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .cam-text {
+            position: absolute;
+            top: 10px; left: 10px;
+            color: white;
+            font-size: 8px;
+            z-index: 10;
+        }
+
+        .static-noise {
+            position: absolute;
+            inset: 0;
+            background: url('https://media.giphy.com/media/oEI9uWU0WMrQm4IqZl/giphy.gif');
+            opacity: 0.15;
+            pointer-events: none;
+        }
+
+        .sprite-8bit {
+            font-size: 120px;
+            image-rendering: pixelated;
+            filter: brightness(0.5) contrast(2);
+        }
+
+        /* Jumpscare */
+        .jumpscare {
+            position: fixed; inset: 0; background: #000; z-index: 1000;
+            display: none; justify-content: center; align-items: center;
+            color: var(--pixel-red);
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-5px, 5px); }
+            40% { transform: translate(-5px, -5px); }
+            60% { transform: translate(5px, 5px); }
+            80% { transform: translate(5px, -5px); }
+            100% { transform: translate(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="crt-overlay"></div>
+
+    <!-- Main Menu -->
+    <div id="menu" class="fixed inset-0 flex flex-col items-center justify-center bg-black z-[200]">
+        <div class="mb-12 text-center">
+            <h1 class="text-4xl md:text-6xl font-bold text-red-600 mb-4" style="text-shadow: 4px 4px 0px #330000;">NIGHTWATCH<br>8-BIT</h1>
+            <p class="text-[8px] text-zinc-500 tracking-widest mt-4">© 1987 PIXEL-TECH SECURITY</p>
+        </div>
+        
+        <button onclick="startGame()" class="px-8 py-4 border-4 border-white hover:bg-white hover:text-black transition-colors text-[12px]">MULAI GAME</button>
+        <p class="mt-8 text-[6px] text-zinc-700 uppercase">Gunakan headphone untuk pengalaman maksimal</p>
+    </div>
+
+    <!-- Game UI -->
+    <div id="game-container" style="display: none;">
+        <!-- HUD -->
+        <div class="hud hud-left">
+            <div>DAYA: <span id="power-display">100</span>%</div>
+            <div id="power-segments" class="mt-1"></div>
+            <div id="usage-display" class="text-[6px] mt-2">PENGGUNAAN: ></div>
+        </div>
+
+        <div class="hud hud-right">
+            <div id="time-display">12 AM</div>
+            <div class="text-[6px] text-red-600 animate-pulse mt-2">MEREKAM...</div>
+        </div>
+
+        <!-- Tampilan Kantor -->
+        <div id="office" class="office-view">
+            <!-- Kiri -->
+            <div class="flex flex-col items-center gap-4">
+                <div class="control-box">
+                    <button onclick="toggleDoor('left')" id="btn-door-left" class="btn-pixel">PINTU L</button>
+                    <button onmousedown="toggleLight('left', true)" onmouseup="toggleLight('left', false)" ontouchstart="toggleLight('left', true)" ontouchend="toggleLight('left', false)" id="btn-light-left" class="btn-pixel">LAMPU L</button>
+                </div>
+                <div class="door-container pixel-border">
+                    <div id="left-door-panel" class="door-panel open"></div>
+                </div>
+            </div>
+            
+            <!-- Tengah -->
+            <div class="flex-grow h-full flex items-center justify-center relative">
+                <div id="scare-zone" class="sprite-8bit opacity-0 transition-none">
+                    <!-- Musuh -->
+                </div>
+                <div class="absolute bottom-10 text-[6px] text-zinc-800 font-bold uppercase">Meja Keamanan Utama</div>
+            </div>
+
+            <!-- Kanan -->
+            <div class="flex flex-col items-center gap-4">
+                <div class="control-box">
+                    <button onclick="toggleDoor('right')" id="btn-door-right" class="btn-pixel">PINTU R</button>
+                    <button onmousedown="toggleLight('right', true)" onmouseup="toggleLight('right', false)" ontouchstart="toggleLight('right', true)" ontouchend="toggleLight('right', false)" id="btn-light-right" class="btn-pixel">LAMPU R</button>
+                </div>
+                <div class="door-container pixel-border">
+                    <div id="right-door-panel" class="door-panel open"></div>
+                </div>
+            </div>
+
+            <button onclick="toggleMonitor()" class="monitor-btn">BUKA MONITOR</button>
+        </div>
+
+        <!-- Antarmuka Kamera -->
+        <div id="camera-ui" class="camera-ui">
+            <div class="cam-screen" id="cam-feed">
+                <div class="cam-text">
+                    <div>CAM <span id="cam-label">1</span></div>
+                    <div>8-BIT INFRAMERAH</div>
+                </div>
+                <div class="static-noise"></div>
+                <div id="enemy-sprite" class="sprite-8bit opacity-30"></div>
+                
+                <div class="absolute bottom-4 right-4 grid grid-cols-1 gap-2">
+                    <button onclick="switchCam(1)" class="w-12 h-12 bg-black border-2 border-white text-[8px]">1</button>
+                    <button onclick="switchCam(2)" class="w-12 h-12 bg-black border-2 border-white text-[8px]">2</button>
+                    <button onclick="switchCam(3)" class="w-12 h-12 bg-black border-2 border-white text-[8px]">3</button>
+                </div>
+            </div>
+            <button onclick="toggleMonitor()" class="mt-4 p-4 border-4 border-red-600 text-red-600 text-[10px] text-center">TUTUP MONITOR</button>
+        </div>
+    </div>
+
+    <!-- Jumpscare -->
+    <div id="jumpscare" class="jumpscare">
+        <div class="text-center">
+            <div id="scare-emoji" class="text-[120px] mb-8" style="animation: glitch 0.1s infinite;">💀</div>
+            <div class="text-[14px]">GAME OVER</div>
+            <button onclick="location.reload()" class="mt-8 border-4 border-white p-4 text-[10px]">COBA LAGI</button>
+        </div>
+    </div>
+
+    <!-- Layar Menang -->
+    <div id="win-screen" class="fixed inset-0 bg-black text-white z-[1000] hidden flex flex-col items-center justify-center">
+        <h1 class="text-6xl font-bold mb-4">06:00 AM</h1>
+        <p class="text-[10px] mb-12">KAMU BERHASIL BERTAHAN MALAM INI</p>
+        <button onclick="location.reload()" class="px-8 py-4 border-4 border-white text-[12px]">MENU UTAMA</button>
+    </div>
+
+    <script>
+        let power = 100;
+        let hour = 0; 
+        let isMonitorOpen = false;
+        let currentCam = 1;
+        let doors = { left: false, right: false };
+        let lights = { left: false, right: false };
+        let gameActive = false;
+        let enemyPos = 3; 
+        let currentEnemySprite = "👾";
+        const enemySprites = ["👾", "💀", "👻", "👹", "👽"];
+
+        // Timer untuk mengecek durasi pintu tertutup
+        let doorClosedTimers = { left: 0, right: 0 };
+
+        function startGame() {
+            document.getElementById('menu').style.display = 'none';
+            document.getElementById('game-container').style.display = 'block';
+            gameActive = true;
+            
+            updatePowerSegments();
+            setInterval(updatePower, 5000); 
+            setInterval(updateTime, 60000); // 1 jam = 1 menit (60.000 ms)
+            setInterval(moveEnemy, 12000); 
+            setInterval(checkDoorSafety, 1000); // Cek timer pintu setiap detik
+        }
+
+        function updatePowerSegments() {
+            const container = document.getElementById('power-segments');
+            container.innerHTML = '';
+            const segments = Math.floor(power / 10);
+            for (let i = 0; i < 10; i++) {
+                const seg = document.createElement('div');
+                seg.className = 'power-segment';
+                seg.style.opacity = i < segments ? "1" : "0.1";
+                if (segments < 3) seg.style.backgroundColor = "var(--pixel-red)";
+                container.appendChild(seg);
+            }
+        }
+
+        function updatePower() {
+            if (!gameActive) return;
+            
+            let usage = 0.2; // Penggunaan dasar lebih irit
+            if (doors.left) usage += 0.4;
+            if (doors.right) usage += 0.4;
+            if (isMonitorOpen) usage += 0.3;
+            if (lights.left || lights.right) usage += 0.2;
+
+            power -= usage;
+            if (power < 0) power = 0;
+
+            document.getElementById('power-display').innerText = Math.floor(power);
+            updatePowerSegments();
+
+            document.getElementById('usage-display').innerText = "PENGGUNAAN: " + ">".repeat(Math.ceil(usage * 2));
+
+            if (power <= 0) gameOver("DAYA HABIS");
+        }
+
+        function updateTime() {
+            if (!gameActive) return;
+            hour++;
+            if (hour >= 6) {
+                hour = 6;
+                winGame();
+            }
+            document.getElementById('time-display').innerText = (hour === 0 ? "12" : hour) + " AM";
+        }
+
+        function toggleDoor(side) {
+            doors[side] = !doors[side];
+            const panel = document.getElementById(`${side}-door-panel`);
+            const btn = document.getElementById(`btn-door-${side}`);
+            
+            if (doors[side]) {
+                panel.className = 'door-panel closed';
+                btn.classList.add('active-door');
+                doorClosedTimers[side] = 0; // Reset timer saat baru ditutup
+            } else {
+                panel.className = 'door-panel open';
+                btn.classList.remove('active-door');
+            }
+        }
+
+        // Fungsi baru untuk mengusir hantu jika pintu tertutup 5 detik
+        function checkDoorSafety() {
+            if (!gameActive) return;
+
+            if (doors.left) {
+                doorClosedTimers.left++;
+                if (doorClosedTimers.left >= 5 && enemyPos === 1) {
+                    enemyPos = 3; // Hantu pergi
+                    currentEnemySprite = enemySprites[Math.floor(Math.random() * enemySprites.length)];
+                }
+            } else {
+                doorClosedTimers.left = 0;
+            }
+
+            if (doors.right) {
+                doorClosedTimers.right++;
+                if (doorClosedTimers.right >= 5 && enemyPos === 2) {
+                    enemyPos = 3; // Hantu pergi
+                    currentEnemySprite = enemySprites[Math.floor(Math.random() * enemySprites.length)];
+                }
+            } else {
+                doorClosedTimers.right = 0;
+            }
+        }
+
+        function toggleLight(side, state) {
+            lights[side] = state;
+            const office = document.getElementById('office');
+            const btn = document.getElementById(`btn-light-${side}`);
+            const scareZone = document.getElementById('scare-zone');
+
+            if (state) {
+                btn.classList.add('active-light');
+                office.style.background = '#222';
+                office.style.borderColor = "#666";
+                
+                if ((side === 'left' && enemyPos === 1) || (side === 'right' && enemyPos === 2)) {
+                    scareZone.innerText = currentEnemySprite;
+                    scareZone.style.opacity = "1";
+                }
+            } else {
+                btn.classList.remove('active-light');
+                office.style.background = '#111';
+                office.style.borderColor = "var(--pixel-gray)";
+                scareZone.style.opacity = "0";
+            }
+        }
+
+        function toggleMonitor() {
+            isMonitorOpen = !isMonitorOpen;
+            document.getElementById('camera-ui').style.display = isMonitorOpen ? 'flex' : 'none';
+            if (isMonitorOpen) renderCam();
+        }
+
+        function switchCam(id) {
+            currentCam = id;
+            renderCam();
+        }
+
+        function renderCam() {
+            document.getElementById('cam-label').innerText = currentCam;
+            const spriteEl = document.getElementById('enemy-sprite');
+            if ((currentCam === 1 && enemyPos === 3) || 
+                (currentCam === 2 && enemyPos === 1) || 
+                (currentCam === 3 && enemyPos === 2)) {
+                spriteEl.innerText = currentEnemySprite;
+            } else {
+                spriteEl.innerText = "";
+            }
+        }
+
+        function moveEnemy() {
+            if (!gameActive) return;
+            const chance = Math.random();
+            // Hantu sedikit lebih pasif agar tidak terus-menerus menyerang
+            if (chance > 0.5) return;
+
+            if (enemyPos === 3) {
+                enemyPos = Math.random() > 0.5 ? 1 : 2; 
+            } else {
+                // Cek apakah hantu bisa menyerang (pintu terbuka)
+                if ((enemyPos === 1 && !doors.left) || (enemyPos === 2 && !doors.right)) {
+                    // Serangan mendadak jika hantu sudah di posisi pintu dan pintu terbuka
+                    if (Math.random() > 0.6) {
+                        attack();
+                        return;
+                    }
+                }
+            }
+        }
+
+        function attack() {
+            gameActive = false;
+            setTimeout(() => {
+                const js = document.getElementById('jumpscare');
+                js.style.display = 'flex';
+                document.getElementById('scare-emoji').innerText = currentEnemySprite;
+            }, 200);
+        }
+
+        function gameOver(reason) {
+            gameActive = false;
+            alert("KESALAHAN SISTEM: " + reason);
+            location.reload();
+        }
+
+        function winGame() {
+            gameActive = false;
+            document.getElementById('win-screen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
